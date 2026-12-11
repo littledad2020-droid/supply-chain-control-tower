@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Supply chain control tower</title>
+<meta name="claude:search" content="A full-screen supply chain control tower for a fictional regional grocery chain, made as an on-screen prop for filming. It shows order, ship, receive and sell stages in purple, blue, orange and green, a live network map with moving trucks, an exceptions list in red and an inbound loads table. It resembles enterprise logistics, TMS or WMS dashboard software.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Stage colours match the whiteboard markers: purple order, blue ship, orange receive, green sell, red exception */
+:root{color-scheme:light;--order:#6B3FA0;--ship:#1E5BC6;--recv:#E8741C;--sell:#2E8540;--exc:#D7263D;--ink:#1A1D21;--muted:#5F6670;--line:#E3E6EA;--bg:#F4F5F7;--card:#FFFFFF;--side:#141A22}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.mono{font-family:'IBM Plex Mono',ui-monospace,monospace}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px}
+h2{font-size:15px;font-weight:600;margin:0}
+/* Highlight mode (keys 1–5) dims everything not in the chosen stage */
+[data-s]{transition:opacity .3s}
+body[data-f] [data-s]{opacity:.16}
+body[data-f=order] [data-s~=order],body[data-f=ship] [data-s~=ship],body[data-f=recv] [data-s~=recv],body[data-f=sell] [data-s~=sell],body[data-f=exc] [data-s~=exc]{opacity:1}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.app{display:grid;grid-template-columns:232px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:#C9D1DB;padding:18px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;color:#fff;font-weight:600;font-size:15px;padding:4px 8px 18px}
+.logo{width:30px;height:30px;border-radius:8px;display:grid;grid-template-columns:1fr 1fr;gap:2px;padding:5px;background:#222B36}
+.logo i{border-radius:2px}
+.nav{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:8px;font-size:14px}
+.nav.on{background:#222B36;color:#fff;font-weight:500}
+.badge{font-size:12px;background:var(--exc);color:#fff;border-radius:10px;padding:1px 8px}
+.side-foot{margin-top:auto;font-size:13px;color:#8893A0;padding:10px}
+</style>
+<div class="app">
+<aside>
+  <div class="brand"><span class="logo" aria-hidden="true"><i style="background:var(--order)"></i><i style="background:var(--ship)"></i><i style="background:var(--recv)"></i><i style="background:var(--sell)"></i></span>Northfield Market</div>
+  <div class="nav on">Control tower</div>
+  <div class="nav" data-s="order">Purchase orders <span style="color:#8893A0">214</span></div>
+  <div class="nav" data-s="ship">Transportation <span style="color:#8893A0">46</span></div>
+  <div class="nav" data-s="recv">DC operations <span style="color:#8893A0">18</span></div>
+  <div class="nav" data-s="sell">Store replenishment <span style="color:#8893A0">38</span></div>
+  <div class="nav" data-s="exc">Exceptions <span class="badge">7</span></div>
+  <div class="nav">Suppliers</div>
+  <div class="nav">Demand forecast</div>
+  <div class="nav">Reports</div>
+  <div class="side-foot">Alberta North region<br>Edmonton DC · 38 stores</div>
+</aside>
+
+<main style="display:flex;flex-direction:column;gap:14px;padding:16px 22px 0">
+<style>
+.top{display:flex;align-items:center;gap:14px}
+.search{flex:1;max-width:520px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 12px;color:var(--muted)}
+.env{font-size:12px;border:1px solid var(--line);background:var(--card);border-radius:6px;padding:4px 9px;color:var(--muted)}
+.who{width:34px;height:34px;border-radius:50%;background:#DDE3EA;display:grid;place-items:center;font-weight:600;font-size:13px}
+.head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.head h1{font-size:24px;font-weight:600;margin:0;line-height:1.1}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 11px;font-size:13px}
+</style>
+<div class="top">
+  <div class="search">Search PO, ASN, load, SKU or store</div>
+  <span class="env">Demo environment</span>
+  <span style="margin-left:auto;color:var(--muted)" id="date"></span>
+  <span class="mono" style="font-size:15px" id="clock">--:--:--</span>
+  <span class="who">RM</span>
+</div>
+<div class="head">
+  <div><div style="color:var(--muted);font-size:13px;margin-bottom:4px">Control tower · network flow</div><h1>1 critical exception on inbound loads</h1></div>
+  <div class="chips"><span class="chip">Region: Alberta North</span><span class="chip">All suppliers</span><span class="chip">Today</span><span class="chip">Auto-refresh 30 s</span></div>
+</div>
+
+<style>
+.pipe{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px;position:relative}
+.stage{background:var(--card);border-radius:10px;overflow:hidden;border:1px solid var(--line);position:relative}
+.stage:not(:last-child)::after{content:"";position:absolute;right:-22px;top:20px;border:9px solid transparent;border-left:12px solid #9AA3AE}
+.sh{color:#fff;padding:9px 14px;display:flex;justify-content:space-between;align-items:baseline;font-weight:600;font-size:16px}
+.sh small{font-weight:400;font-size:13px;opacity:.9}
+.sb{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;padding:10px 14px 12px}
+.k b{display:block;font-size:22px;font-weight:600;line-height:1.15}
+.k span{font-size:12.5px;color:var(--muted)}
+.loop{position:relative;height:30px;margin:-4px 12.5% 0;border:2px dashed var(--order);border-top:0;border-radius:0 0 10px 10px}
+.loop span{position:absolute;left:50%;bottom:-11px;transform:translateX(-50%);background:var(--bg);padding:0 10px;color:var(--order);font-size:13px;font-weight:500;white-space:nowrap}
+</style>
+<div class="pipe">
+  <div class="stage" data-s="order"><div class="sh" style="background:var(--order)">Order <small>EDI 850 · 855</small></div>
+    <div class="sb"><div class="k"><b>214</b><span>Open POs</span></div><div class="k"><b>1,382</b><span>PO lines</span></div><div class="k"><b>9</b><span>Awaiting 855</span></div></div></div>
+  <div class="stage" data-s="ship"><div class="sh" style="background:var(--ship)">Ship <small>ASN 856 · TMS</small></div>
+    <div class="sb"><div class="k"><b id="transit">46</b><span>Loads in transit</span></div><div class="k"><b>96.2%</b><span>On time, in full</span></div><div class="k"><b>31</b><span>Reefer loads</span></div></div></div>
+  <div class="stage" data-s="recv"><div class="sh" style="background:var(--recv)">Receive <small>WMS · Edmonton DC</small></div>
+    <div class="sb"><div class="k"><b>18</b><span>Trailers in yard</span></div><div class="k"><b>9 / 12</b><span>Dock doors busy</span></div><div class="k"><b>41 min</b><span>Avg dock-to-stock</span></div></div></div>
+  <div class="stage" data-s="sell"><div class="sh" style="background:var(--sell)">Sell <small>POS · 38 stores</small></div>
+    <div class="sb"><div class="k"><b>97.4%</b><span>On-shelf availability</span></div><div class="k"><b>412</b><span>Restock tasks</span></div><div class="k"><b>$1.86M</b><span>Sales today</span></div></div></div>
+</div>
+<div class="loop" data-s="order sell"><span>POS sales → demand forecast → auto-replenishment → next orders</span></div>
+
+<style>
+.mid{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:14px;margin-top:8px}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 4px}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+#map{display:block;width:100%;height:auto}
+#map text{font:12px Inter,sans-serif;fill:#4A515B}
+.ex{list-style:none;margin:0;padding:4px 8px 8px}
+.ex li{display:grid;grid-template-columns:10px minmax(0,1fr) auto;gap:10px;align-items:start;padding:9px 8px;border-bottom:1px solid var(--line)}
+.ex li:last-child{border-bottom:0}
+.ex .d{width:9px;height:9px;border-radius:50%;margin-top:5px;background:var(--exc)}
+.ex .d.w{background:#E0A100}
+.ex b{font-weight:500;display:block}
+.ex small{color:var(--muted);font-size:12.5px}
+.ex .hot{background:#FDECEE;border-radius:8px;border-bottom-color:transparent}
+.ex .hot b{color:var(--exc)}
+.btn{font:500 12.5px Inter,sans-serif;border:1px solid var(--line);background:#fff;border-radius:6px;padding:5px 10px;color:var(--ink)}
+.btn.r{background:var(--exc);border-color:var(--exc);color:#fff}
+@keyframes pulse{0%{r:9;opacity:.8}100%{r:22;opacity:0}}
+.pulse{animation:pulse 1.6s ease-out infinite}
+</style>
+<div class="mid">
+  <div class="card">
+    <div class="ch"><h2>Network map · live loads</h2>
+      <div class="legend"><span><i style="background:var(--order)"></i>Suppliers</span><span><i style="background:var(--ship)"></i>Loads moving</span><span><i style="background:var(--recv)"></i>Distribution centre</span><span><i style="background:var(--sell)"></i>Stores</span><span><i style="background:var(--exc)"></i>Exception</span></div></div>
+    <svg id="map" viewBox="0 0 900 330" role="img" aria-label="Network map: five suppliers feed the Edmonton distribution centre, which ships to twelve stores, with trucks moving along the routes and two routes flagged red.">
+      <g fill="none" stroke-width="2.5" data-s="ship">
+        <path id="r1" d="M150 50 C 290 50, 300 150, 405 160" stroke="#BFD0EE"/>
+        <path id="r2" d="M150 110 C 280 110, 300 160, 405 165" stroke="#F2B8C0"/>
+        <path id="r3" d="M150 170 C 270 170, 320 170, 405 170" stroke="#BFD0EE"/>
+        <path id="r4" d="M150 230 C 280 230, 300 180, 405 175" stroke="#BFD0EE"/>
+        <path id="r5" d="M150 290 C 290 290, 300 190, 405 180" stroke="#BFD0EE"/>
+      </g>
+      <g fill="none" stroke-width="2" data-s="ship" id="outs"></g>
+      <g data-s="order">
+        <rect x="118" y="36" width="28" height="28" rx="6" fill="var(--order)"/><text x="108" y="55" text-anchor="end">Golden Acres Produce</text>
+        <rect x="118" y="96" width="28" height="28" rx="6" fill="var(--order)"/><text x="108" y="115" text-anchor="end">Prairie Valley Wholesale</text>
+        <rect x="118" y="156" width="28" height="28" rx="6" fill="var(--order)"/><text x="108" y="175" text-anchor="end">Bow River Dairy</text>
+        <rect x="118" y="216" width="28" height="28" rx="6" fill="var(--order)"/><text x="108" y="235" text-anchor="end">Northland Bakery</text>
+        <rect x="118" y="276" width="28" height="28" rx="6" fill="var(--order)"/><text x="108" y="295" text-anchor="end">Coastline Seafood</text>
+      </g>
+      <g data-s="recv"><rect x="405" y="132" width="110" height="76" rx="10" fill="var(--recv)"/><text x="460" y="166" text-anchor="middle" style="fill:#fff;font-weight:600;font-size:13px">Edmonton DC</text><text x="460" y="185" text-anchor="middle" style="fill:#fff">9 / 12 doors</text></g>
+      <g data-s="sell" id="stores"></g>
+      <g id="trucks"></g>
+      <g data-s="exc">
+        <circle cx="282" cy="128" r="9" fill="none" stroke="var(--exc)" stroke-width="2" class="pulse"/><circle cx="282" cy="128" r="6" fill="var(--exc)"/>
+        <text x="282" y="106" text-anchor="middle" style="fill:var(--exc);font-weight:600">Short 3 cs · L-8812</text>
+      </g>
+    </svg>
+  </div>
+
+  <div class="card" data-s="exc">
+    <div class="ch"><h2>Exceptions <span style="color:var(--exc)">· 7 open</span></h2><span class="btn">Assign</span></div>
+    <ul class="ex">
+      <li class="hot"><span class="d"></span><div><b>Short ship · Tomato soup 284 ml, 3 cs</b><small class="mono">PO-24817 · L-8812 · Prairie Valley Wholesale</small><br><small>DC stock-out at supplier · backorder Fri · 6 stores affected</small></div><span class="btn r">Resolve</span></li>
+      <li><span class="d"></span><div><b>Reefer above limit · 5.8 °C</b><small class="mono">L-8815 · Edmonton DC → Store 118</small></div><span class="btn">View</span></li>
+      <li><span class="d w"></span><div><b>Late load · +2 h 10 m</b><small class="mono">L-8809 · Hwy 2 weather delay</small></div><span class="btn">View</span></li>
+      <li><span class="d w"></span><div><b>Dairy below safety stock</b><small class="mono">Store 112 · Sherwood Park</small></div><span class="btn">View</span></li>
+      <li><span class="d w"></span><div><b>ASN missing</b><small class="mono">PO-24790 · Northland Bakery</small></div><span class="btn">View</span></li>
+      <li><span class="d w"></span><div><b>Supplier fill rate 88.4%</b><small>Golden Acres Produce · 4-week trend</small></div><span class="btn">View</span></li>
+    </ul>
+  </div>
+</div>
+
+<style>
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+.tbl th{font-weight:500;color:var(--muted);text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12.5px;white-space:nowrap}
+.tbl td{padding:8px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+.tbl tr:last-child td{border-bottom:0}
+.tbl .n{text-align:right}
+.pill{display:inline-block;color:#fff;border-radius:20px;padding:2px 10px;font-size:12px;font-weight:500}
+.tbl tr.bad td{background:#FDECEE}
+.red{color:var(--exc);font-weight:600}
+.scroll{overflow-x:auto}
+</style>
+<div class="card">
+  <div class="ch"><h2>Inbound and outbound loads</h2><span style="color:var(--muted);font-size:13px">Showing 8 of 64 · sorted by ETA</span></div>
+  <div class="scroll">
+  <table class="tbl">
+    <thead><tr><th>Load</th><th>PO</th><th>Route</th><th>Stage</th><th>ETA / status</th><th class="n">Temp</th><th class="n">Cases</th><th class="n">Fill</th></tr></thead>
+    <tbody>
+      <tr data-s="recv"><td class="mono">L-8798</td><td class="mono">PO-24805</td><td>Bow River Dairy → Edmonton DC</td><td><span class="pill" style="background:var(--recv)">Receive</span></td><td>Unloading · door 4</td><td class="n">2.2 °C</td><td class="n">960</td><td class="n">100%</td></tr>
+      <tr data-s="sell"><td class="mono">L-8790</td><td class="mono">—</td><td>Edmonton DC → Store 112 Sherwood Park</td><td><span class="pill" style="background:var(--sell)">Sell</span></td><td>Delivered 07:42 · restocking</td><td class="n">3.4 °C</td><td class="n">312</td><td class="n">100%</td></tr>
+      <tr data-s="ship"><td class="mono">L-8807</td><td class="mono">PO-24811</td><td>Golden Acres Produce → Edmonton DC</td><td><span class="pill" style="background:var(--ship)">Ship</span></td><td>ETA 12:20 · 64 km</td><td class="n">2.8 °C</td><td class="n">1,240</td><td class="n">99.1%</td></tr>
+      <tr class="bad" data-s="ship exc"><td class="mono red">L-8812</td><td class="mono">PO-24817</td><td>Prairie Valley Wholesale → Edmonton DC</td><td><span class="pill" style="background:var(--ship)">Ship</span></td><td class="red">Short 3 cs · tomato soup</td><td class="n">3.1 °C</td><td class="n">864</td><td class="n red">99.7%</td></tr>
+      <tr data-s="ship"><td class="mono">L-8815</td><td class="mono">—</td><td>Edmonton DC → Store 118 St. Albert</td><td><span class="pill" style="background:var(--ship)">Ship</span></td><td>ETA 13:05</td><td class="n red">5.8 °C</td><td class="n">288</td><td class="n">100%</td></tr>
+      <tr data-s="recv"><td class="mono">L-8801</td><td class="mono">PO-24790</td><td>Northland Bakery → Edmonton DC</td><td><span class="pill" style="background:var(--recv)">Receive</span></td><td>Checked in · yard spot 11</td><td class="n">Ambient</td><td class="n">410</td><td class="n">—</td></tr>
+      <tr data-s="order"><td class="mono">L-8820</td><td class="mono">PO-24826</td><td>Prairie Valley Wholesale → Edmonton DC</td><td><span class="pill" style="background:var(--order)">Order</span></td><td>Awaiting EDI 855</td><td class="n">—</td><td class="n">1,050</td><td class="n">—</td></tr>
+      <tr data-s="order"><td class="mono">L-8823</td><td class="mono">PO-24829</td><td>Coastline Seafood → Edmonton DC</td><td><span class="pill" style="background:var(--order)">Order</span></td><td>Confirmed · pickup 14:00</td><td class="n">—</td><td class="n">220</td><td class="n">—</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+
+<style>
+.status{display:flex;gap:22px;flex-wrap:wrap;font-size:12.5px;color:var(--muted);padding:10px 2px 14px;margin-top:auto}
+.status i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--sell);margin-right:6px}
+</style>
+<div class="status"><span><i></i>EDI gateway connected</span><span><i></i>WMS synced <span class="mono" id="sync">--:--:--</span></span><span><i></i>TMS · 46 loads tracked</span><span><i></i>POS feed · 38 stores</span><span style="margin-left:auto">Northfield Market · demo data</span></div>
+</main>
+</div>
+
+<script>
+{
+  // ---------- Stores and DC → store routes, drawn from one list ----------
+  const ns = 'http://www.w3.org/2000/svg';
+  const stores = [101,104,107,109,112,115,118,121,124,127,130,133];
+  const outs = document.getElementById('outs');
+  const sg = document.getElementById('stores');
+  stores.forEach((n, i) => {
+    const y = 22 + i * 26;
+    // route from the DC's right edge to each store
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('id', 'o' + i);
+    p.setAttribute('d', `M515 170 C 610 170, 640 ${y}, 760 ${y}`);
+    // the St. Albert route (store 118) carries the reefer temperature exception
+    p.setAttribute('stroke', n === 118 ? '#F2B8C0' : '#BFD0EE');
+    outs.appendChild(p);
+    const c = document.createElementNS(ns, 'circle');
+    c.setAttribute('cx', 770); c.setAttribute('cy', y); c.setAttribute('r', 8);
+    c.setAttribute('fill', 'var(--sell)');
+    sg.appendChild(c);
+    const t = document.createElementNS(ns, 'text');
+    t.setAttribute('x', 786); t.setAttribute('y', y + 4);
+    t.textContent = 'Store ' + n;
+    sg.appendChild(t);
+  });
+
+  // ---------- Moving trucks: blue dots travelling along routes ----------
+  const trucks = document.getElementById('trucks');
+  const routes = [['r1',9],['r2',11],['r3',8],['r4',12],['r5',10],['o1',7],['o4',9],['o6',8],['o8',10],['o10',11]];
+  routes.forEach(([id, dur], k) => {
+    const g = document.createElementNS(ns, 'g');
+    // trucks on red-flagged routes show red, all others ship blue
+    const bad = id === 'r2' || id === 'o6';
+    g.setAttribute('data-s', bad ? 'ship exc' : 'ship');
+    const dot = document.createElementNS(ns, 'rect');
+    dot.setAttribute('x', -7); dot.setAttribute('y', -4.5);
+    dot.setAttribute('width', 14); dot.setAttribute('height', 9); dot.setAttribute('rx', 2.5);
+    dot.setAttribute('fill', bad ? 'var(--exc)' : 'var(--ship)');
+    const m = document.createElementNS(ns, 'animateMotion');
+    m.setAttribute('dur', dur + 's');
+    m.setAttribute('repeatCount', 'indefinite');
+    m.setAttribute('rotate', 'auto');
+    m.setAttribute('begin', (-k * 1.7) + 's'); // stagger so trucks are spread along routes
+    const mp = document.createElementNS(ns, 'mpath');
+    mp.setAttribute('href', '#' + id);
+    m.appendChild(mp);
+    dot.appendChild(m);
+    g.appendChild(dot);
+    trucks.appendChild(g);
+  });
+  // respect reduced motion: freeze trucks mid-route
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.getElementById('map').pauseAnimations();
+
+  // ---------- Live clock, date and sync time ----------
+  const two = n => String(n).padStart(2, '0');
+  const tick = () => {
+    const d = new Date();
+    const t = `${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`;
+    document.getElementById('clock').textContent = t;
+    // WMS "last sync" lags the clock by a few seconds, like a real feed
+    const s = new Date(d - (d.getSeconds() % 15) * 1000);
+    document.getElementById('sync').textContent = `${two(s.getHours())}:${two(s.getMinutes())}:${two(s.getSeconds())}`;
+  };
+  document.getElementById('date').textContent = new Date().toLocaleDateString('en-CA', {weekday:'short', month:'short', day:'numeric'});
+  tick(); setInterval(tick, 1000);
+
+  // ---------- Hidden filming controls ----------
+  // 1 order · 2 ship · 3 receive · 4 sell · 5 exceptions · 0 or Esc clears · F fullscreen
+  const keys = {'1':'order','2':'ship','3':'recv','4':'sell','5':'exc'};
+  addEventListener('keydown', e => {
+    if (keys[e.key]) document.body.dataset.f = keys[e.key];
+    else if (e.key === '0' || e.key === 'Escape') delete document.body.dataset.f;
+    else if (e.key === 'f' || e.key === 'F') {
+      try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}); } catch (err) {}
+    }
+  });
+}
+</script>
+</body>
+</html>
